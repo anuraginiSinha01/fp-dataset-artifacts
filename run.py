@@ -100,8 +100,20 @@ def main():
         raise ValueError('Unrecognized task name: {}'.format(args.task))
 
     print("Preprocessing data... (this takes a little bit, should only happen once per dataset)")
+    
+    # Handle HANS dataset format conversion
+    if args.dataset and 'hans' in args.dataset.lower():
+        # and gold_label instead of label
+        def convert_to_hans(example):
+            return {
+                'premise': example['sentence1'],
+                'hypothesis': example['sentence2'],
+                'label': 0 if example['gold_label'] == 'entailment' else 2 #2 for contradiction
+            }
+        dataset = dataset.map(convert_to_hans, batched=False)
+    
     if dataset_id == ('snli',):
-        # remove SNLI examples with no label
+        # remove SNLI examples that dont have a label
         dataset = dataset.filter(lambda ex: ex['label'] != -1)
     
     train_dataset = None
